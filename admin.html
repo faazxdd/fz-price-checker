@@ -9,7 +9,7 @@
 </div></main>
 <script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script><script>
 (async()=>{
-const $=id=>document.getElementById(id),db=supabase.createClient(FZPC_CONFIG.supabaseUrl,FZPC_CONFIG.supabaseKey);let session=null,cache=[];
+const $=id=>document.getElementById(id),db=supabase.createClient(FZPC_CONFIG.supabaseUrl,FZPC_CONFIG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storage:window.localStorage,storageKey:'sb-kzovvonqevjassrldhrs-auth-token'}});let session=null,cache=[];
 function say(id,s){$(id).textContent=s}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function check(){if(!session)return;const r=await db.from('user_roles').select('role').eq('user_id',session.user.id).maybeSingle();if(r.error||r.data?.role!=='admin'){await db.auth.signOut();session=null;say('loginMsg','This account is not an admin. Ask the owner to enable admin access.');return}$('login').classList.add('hidden');$('app').classList.remove('hidden');await staffLoad();await reportsLoad()}
 $('loginBtn').onclick=async()=>{say('loginMsg','Signing in…');const r=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(r.error)return say('loginMsg',r.error.message);session=r.data.session;await check()};
