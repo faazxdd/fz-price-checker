@@ -2,7 +2,7 @@
   const cfg = window.FZPC_CONFIG;
   if (!cfg || !window.supabase) return;
   const db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.localStorage, storageKey: 'sb-kzovvonqevjassrldhrs-auth-token' } });
-  let user = null, device = null, currentProduct = null;
+  let user = null, device = null, currentProduct = null, isAdmin = false;
 
   const style = document.createElement('style');
   style.textContent = '.fz-gate{max-width:650px;margin:16px auto;padding:18px;background:#10233b;border:1px solid #29415d;border-radius:18px}.fz-gate input,.fz-expiry input{width:100%;padding:13px;background:#071426;border:1px solid #29415d;border-radius:10px;color:white;font-size:16px;box-sizing:border-box}.fz-gate button,.fz-expiry button{margin-top:12px;padding:13px 16px;border:0;border-radius:10px;background:#22c55e;color:#052e16;font-weight:900}.fz-expiry{margin-top:16px;padding:16px;border:1px solid #29415d;border-radius:16px;background:#10233b}.fz-expiry label{display:block;margin:12px 0 6px;color:#cbd5e1;font-size:13px}.fz-note{color:#9fb0c4;font-size:13px;line-height:1.5}.fz-hidden{display:none!important}';
@@ -32,6 +32,13 @@
       let s=await db.auth.getSession();let session=s.data.session;
       if(!session){const a=await db.auth.signInAnonymously();if(a.error)throw a.error;session=a.data.session}
       user=session.user;
+      const role=await db.from('user_roles').select('role').eq('user_id',user.id).maybeSingle();
+      if(role.error)throw role.error;
+      if(role.data?.role==='admin'){
+        isAdmin=true;device=null;access(true);
+        if(status)status.textContent='ADMIN ACCESS · SCANNER READY';
+        return;
+      }
       const d=await db.from('staff_devices').select('id,active,staff_members(display_name,active)').eq('user_id',user.id).maybeSingle();
       if(d.error)throw d.error;
       if(d.data&&d.data.active&&d.data.staff_members&&d.data.staff_members.active){
@@ -69,11 +76,11 @@
     r.data.forEach(b=>{const d=document.createElement('div');const now=new Date();const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());const days=Math.ceil((new Date(b.expiry_date+'T00:00:00Z')-today)/86400000);d.className=days<0?'expired':days<=30?'soon':'fresh';d.textContent=b.expiry_date+' · '+b.quantity+' pcs';box.append(d)});
   }
   document.getElementById('fzSaveExpiry').onclick=async()=>{
-    if(!currentProduct||!device||!user)return;
+    if(!currentProduct||(!device&&!isAdmin)||!user)return;
     const quantity=Number(document.getElementById('fzQty').value),expiry_date=document.getElementById('fzExpiryDate').value;
     if(!Number.isInteger(quantity)||quantity<1||!expiry_date)return say('fzExpiryMsg','Enter a valid quantity and expiry date.');
     const btn=document.getElementById('fzSaveExpiry');btn.disabled=true;say('fzExpiryMsg','Saving batch…');
-    const r=await db.from('expiry_batches').insert({product_id:currentProduct.id,quantity,expiry_date,created_by:user.id,device_id:device.id});
+    const r=await db.from('expiry_batches').insert({product_id:currentProduct.id,quantity,expiry_date,created_by:user.id,device_id:device?.id||null});
     btn.disabled=false;
     if(r.error){say('fzExpiryMsg','Could not save: '+r.error.message);return}
     say('fzExpiryMsg','Expiry batch saved and shared with all staff.');
