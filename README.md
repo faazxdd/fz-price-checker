@@ -6,6 +6,9 @@ A mobile-first barcode price checker for a shop counter.
 - Continuous camera barcode scanning (EAN/UPC, Code 128/39, ITF and QR where supported by the browser scanner).
 - Looks up barcode, product name and sale price.
 - Displays each result for **5 seconds**, then automatically returns to scanning.
+- Manual barcode entry when the camera cannot read a label.
+- Keeps the latest 15 scans in local browser history.
+- Prevents assigning the same normalized barcode to multiple products; CSV import checks conflicts too.
 - Admin page to add, edit, delete, search and bulk import/export products as CSV.
 - AED price display; no product photos.
 
