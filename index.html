@@ -20,20 +20,33 @@ video{width:100%;height:100%;object-fit:cover}.frame{position:absolute;width:72%
 <section class="result" aria-live="polite"><div class="eyebrow" id="resultLabel">PRODUCT DETAILS</div><div class="product" id="product">Ready for next scan</div><div class="price" id="price"></div><div class="barcode" id="barcode"></div><div class="empty" id="message">Point the camera at a product barcode.</div></section>
 <footer class="bottom">FZ Price Checker · AED · Keep this screen open while scanning</footer>
 </main>
-<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<script>window.__fzZxingLoaded=!!window.ZXingBrowser;</script>
+<script>if(!window.__fzZxingLoaded){document.write('<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"><\\/script>')}</script>
 <script>
 const video=document.getElementById('video'), startPanel=document.getElementById('startPanel'), statusEl=document.getElementById('status');
-let reader=null, controls=null, busy=false, wakeLock=null, returnTimer=null, lastCode='', lastAt=0;
+let reader=null, controls=null, scanning=false, wakeLock=null, returnTimer=null, scanLocked=false, audioContext=null;
+const $=id=>document.getElementById(id);
 function getProducts(){try{return JSON.parse(localStorage.getItem('fzpc_products')||'[]')}catch{return []}}
-function showReady(){document.getElementById('resultLabel').textContent='PRODUCT DETAILS';document.getElementById('product').textContent='Ready for next scan';document.getElementById('price').textContent='';document.getElementById('barcode').textContent='';document.getElementById('message').textContent='Point the camera at a product barcode.';document.getElementById('message').className='empty';statusEl.textContent='READY TO SCAN';}
-function pauseScan(){busy=true;if(controls){controls.stop();controls=null}}
-function resumeScan(){if(!reader||!video.srcObject)return;busy=false;statusEl.textContent='READY TO SCAN';reader.decodeFromVideoElement(video,(result,err)=>{if(result&&!busy){const code=result.getText();const now=Date.now();if(code===lastCode&&now-lastAt<1800)return;lastCode=code;lastAt=now;handleCode(code)}}).then(c=>{if(!busy)controls=c}).catch(e=>{statusEl.textContent='CAMERA ERROR';console.error(e)})}
-function handleCode(code){pauseScan();const item=getProducts().find(p=>(Array.isArray(p.barcodes)?p.barcodes:String(p.barcode||'').split(',')).some(b=>String(b).trim()===String(code).trim()));document.getElementById('barcode').textContent='BARCODE: '+code;document.getElementById('message').textContent='';
-if(item){document.getElementById('resultLabel').textContent='PRODUCT FOUND';document.getElementById('product').textContent=item.name;document.getElementById('price').textContent='AED '+Number(item.price).toFixed(2);statusEl.textContent='PRODUCT FOUND';}
-else{document.getElementById('resultLabel').textContent='BARCODE NOT FOUND';document.getElementById('product').textContent='Product not found';document.getElementById('price').textContent='';document.getElementById('message').textContent='Add this barcode and product in Admin.';document.getElementById('message').className='empty error';statusEl.textContent='NOT FOUND';}
-clearTimeout(returnTimer);returnTimer=setTimeout(()=>{showReady();busy=false;resumeScan()},5000);}
-async function startCamera(){try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is not available. Open this page using HTTPS in Safari.');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});video.srcObject=stream;await video.play();startPanel.style.display='none';if('BarcodeDetector'in window){const formats=await BarcodeDetector.getSupportedFormats();const detector=new BarcodeDetector({formats:formats.filter(f=>['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code'].includes(f))});reader={decodeFromVideoElement:async(v,cb)=>{let stopped=false;const loop=async()=>{if(stopped||busy)return;try{const hits=await detector.detect(v);if(hits.length)cb({getText:()=>hits[0].rawValue});}catch{}if(!stopped&&!busy)requestAnimationFrame(loop)};loop();return {stop:()=>{stopped=true}}}};}else if(window.ZXingBrowser?.BrowserMultiFormatReader){reader=new ZXingBrowser.BrowserMultiFormatReader();}else throw new Error('Barcode scanner library did not load. Check your internet connection and reload.');if(navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}resumeScan();}catch(e){document.getElementById('message').textContent=e.message||'Could not start camera.';document.getElementById('message').className='empty error';startPanel.style.display='flex';}}
-document.getElementById('startBtn').addEventListener('click',startCamera);
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&video.srcObject&&navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}});
-window.addEventListener('pagehide',()=>{if(controls)controls.stop();if(video.srcObject)video.srcObject.getTracks().forEach(t=>t.stop())});
+function beep(){try{if(!audioContext)return;const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type='sine';osc.frequency.setValueAtTime(1450,audioContext.currentTime);osc.frequency.setValueAtTime(1050,audioContext.currentTime+0.075);gain.gain.setValueAtTime(0.0001,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(0.22,audioContext.currentTime+0.012);gain.gain.exponentialRampToValueAtTime(0.0001,audioContext.currentTime+0.16);osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+0.17)}catch(e){console.warn('Beep unavailable',e)}}
+function showReady(){ $('resultLabel').textContent='PRODUCT DETAILS';$('product').textContent='Ready for next scan';$('price').textContent='';$('barcode').textContent='';$('message').textContent='Point the camera at a product barcode.';$('message').className='empty';statusEl.textContent='SCANNING — READY';}
+function handleCode(code){if(scanLocked||!code)return;scanLocked=true;beep();const normalized=String(code).trim();const item=getProducts().find(p=>(Array.isArray(p.barcodes)?p.barcodes:String(p.barcode||'').split(',')).some(b=>String(b).trim()===normalized));$('barcode').textContent='BARCODE: '+normalized;$('message').textContent='';$('message').className='empty';
+if(item){$('resultLabel').textContent='PRODUCT FOUND';$('product').textContent=item.name;$('price').textContent='AED '+Number(item.price).toFixed(2);statusEl.textContent='PRODUCT FOUND';}
+else{$('resultLabel').textContent='BARCODE NOT FOUND';$('product').textContent='Product not found';$('price').textContent='';$('message').textContent='Add this barcode and product in Admin.';$('message').className='empty error';statusEl.textContent='NOT FOUND';}
+clearTimeout(returnTimer);returnTimer=setTimeout(()=>{showReady();scanLocked=false;},5000);}
+async function startCamera(){const btn=$('startBtn');btn.disabled=true;btn.textContent='STARTING CAMERA…';try{
+if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is not available. Open this page in Safari using HTTPS.');
+if(window.AudioContext||window.webkitAudioContext){const AC=window.AudioContext||window.webkitAudioContext;audioContext=new AC();await audioContext.resume();}
+if(!window.ZXingBrowser?.BrowserMultiFormatReader)throw new Error('Barcode engine did not load. Check internet and reload the page.');
+reader=new ZXingBrowser.BrowserMultiFormatReader();
+if(reader.setHints&&window.ZXing?.DecodeHintType){const hints=new Map();hints.set(window.ZXing.DecodeHintType.TRY_HARDER,true);reader.setHints(hints);}
+const constraints={audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}};
+startPanel.style.display='none';statusEl.textContent='STARTING SCANNER…';
+controls=await reader.decodeFromVideoDevice(undefined,video,(result,err)=>{if(result){const code=typeof result.getText==='function'?result.getText():String(result);handleCode(code)}});
+scanning=true;statusEl.textContent='SCANNING — READY';
+if(navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
+}catch(e){console.error(e);$('message').textContent=e.message||'Could not start barcode scanner.';$('message').className='empty error';startPanel.style.display='flex';statusEl.textContent='SCANNER ERROR';btn.disabled=false;btn.textContent='TRY AGAIN';}}
+$('startBtn').addEventListener('click',startCamera);
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&scanning&&navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}});
+window.addEventListener('pagehide',()=>{if(controls)controls.stop();if(reader&&reader.reset)reader.reset();if(video.srcObject)video.srcObject.getTracks().forEach(t=>t.stop());});
 </script></body></html>
