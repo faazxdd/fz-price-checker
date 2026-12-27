@@ -79,5 +79,6 @@
     say('fzExpiryMsg','Expiry batch saved and shared with all staff.');
     document.getElementById('fzQty').value='';document.getElementById('fzExpiryDate').value='';await showBatches();
   };
+  access(false);
   init();
 })();
