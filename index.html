@@ -33,7 +33,7 @@ main{width:min(100%,760px);min-height:100vh;margin:0 auto;display:flex;flex-dire
 <header class="top"><div class="brand"><svg class="brand-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M3 4v20M6 4v20M10 4v20M13 4v20M18 4v20M21 4v20M25 4v20" stroke="currentColor" stroke-width="2.2"/></svg><span>Price Checker</span></div><a class="admin" href="admin.html">→ Admin</a></header>
 <div class="status"><i class="dot"></i><span id="status">READY TO SCAN</span></div>
 <section class="camera"><div id="reader"></div><div class="frame"></div><div class="hint">Align barcode inside the blue frame</div><div class="overlay" id="startPanel"><div><h2>Scan a product barcode</h2><p>Allow camera access to start scanning.</p><button class="primary" id="startBtn">Start camera</button></div></div></section>
-<section class="result" aria-live="polite"><div class="eyebrow" id="resultLabel">PRODUCT DETAILS</div><div class="product" id="product">Scan a barcode to view price and details</div><div class="price" id="price"></div><div class="barcode" id="barcode"></div><div class="expiry-info" id="expiryInfo"></div><div class="empty" id="message"></div></section><div class="manual"><input id="manualCode" inputmode="numeric" autocomplete="off" placeholder="Enter barcode manually"><button id="manualBtn" type="button">Look Up</button></div><section class="history"><h3>RECENT SCANS</h3><div id="historyList" class="history-empty">No recent scans</div></section>
+<section class="result" aria-live="polite"><div class="eyebrow" id="resultLabel">PRODUCT DETAILS</div><div class="product" id="product">Scan a barcode to view price and details</div><div class="price" id="price"></div><div class="barcode" id="barcode"></div><div class="expiry-info" id="expiryInfo"></div><div class="empty" id="message"></div></section><div class="manual"><input id="manualCode" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan with Zebra trigger or enter barcode"><button id="manualBtn" type="button">Look Up</button></div><section class="history"><h3>RECENT SCANS</h3><div id="historyList" class="history-empty">No recent scans</div></section>
 <footer class="bottom">Price Checker · AED</footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
@@ -113,8 +113,8 @@ function startCamera(){
   }
 }
 $('startBtn').addEventListener('click',startCamera);
-function manualLookup(){const code=$('manualCode').value.trim();if(!code)return alert('Enter a barcode first.');scanLocked=false;clearTimeout(returnTimer);handleCode(code);$('manualCode').value=''}
-$('manualBtn').addEventListener('click',manualLookup);$('manualCode').addEventListener('keydown',e=>{if(e.key==='Enter')manualLookup()});renderHistory();
+function focusBarcodeInput(){const field=$('manualCode');if(!field)return;try{field.focus({preventScroll:true})}catch{field.focus()}}\nfunction manualLookup(){const code=$('manualCode').value.trim();if(!code)return;scanLocked=false;clearTimeout(returnTimer);$('manualCode').value='';handleCode(code);setTimeout(focusBarcodeInput,150)}
+$('manualBtn').addEventListener('click',manualLookup);$('manualCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();manualLookup()}});renderHistory();setTimeout(focusBarcodeInput,500);
 document.addEventListener('visibilitychange',async()=>{
   if(document.visibilityState==='visible'&&scanning&&navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
 });

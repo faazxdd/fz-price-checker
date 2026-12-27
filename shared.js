@@ -24,7 +24,7 @@
   const manual = document.querySelector('.manual');
   const history = document.querySelector('.history');
   const status = document.getElementById('status');
-  function access(show){[camera,result,manual,history].forEach(x=>{if(x)x.classList.toggle('fz-hidden',!show)});gate.classList.toggle('fz-hidden',show)}
+  function access(show){[camera,result,manual,history].forEach(x=>{if(x)x.classList.toggle('fz-hidden',!show)});gate.classList.toggle('fz-hidden',show);if(show)setTimeout(()=>{const f=document.getElementById('manualCode');if(f){try{f.focus({preventScroll:true})}catch{f.focus()}}},350)}
   function say(id,text){const el=document.getElementById(id);if(el)el.textContent=text}
   function norm(v){return String(v||'').replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'')}
   async function init(){
