@@ -5,7 +5,7 @@
   let user = null, device = null, currentProduct = null, isAdmin = false;
 
   const style = document.createElement('style');
-  style.textContent = '.fz-gate{max-width:650px;margin:16px auto;padding:18px;background:#10233b;border:1px solid #29415d;border-radius:18px}.fz-gate input,.fz-expiry input{width:100%;padding:13px;background:#071426;border:1px solid #29415d;border-radius:10px;color:white;font-size:16px;box-sizing:border-box}.fz-gate button,.fz-expiry button{margin-top:12px;padding:13px 16px;border:0;border-radius:10px;background:#22c55e;color:#052e16;font-weight:900}.fz-expiry{margin-top:16px;padding:16px;border:1px solid #29415d;border-radius:16px;background:#10233b}.fz-expiry label{display:block;margin:12px 0 6px;color:#cbd5e1;font-size:13px}.fz-note{color:#9fb0c4;font-size:13px;line-height:1.5}.fz-hidden{display:none!important}';
+  style.textContent = '.fz-gate{max-width:900px;margin:0 auto 14px;padding:18px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;color:#0f172a}.fz-gate h2,.fz-expiry h3{margin:0 0 8px;color:#0f172a}.fz-gate input,.fz-expiry input{width:100%;padding:13px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;color:#0f172a;font-size:16px;box-sizing:border-box}.fz-gate button,.fz-expiry button{margin-top:12px;padding:13px 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:750}.fz-expiry{margin-top:14px;padding:16px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a}.fz-expiry label{display:block;margin:12px 0 6px;color:#475569;font-size:13px}.fz-note{color:#64748b;font-size:13px;line-height:1.5}.fz-hidden{display:none!important}';
   document.head.appendChild(style);
 
   const gate = document.createElement('section');
