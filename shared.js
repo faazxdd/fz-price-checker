@@ -1,7 +1,7 @@
 (() => {
   const cfg = window.FZPC_CONFIG;
   if (!cfg || !window.supabase) return;
-  const db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+  const db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: window.localStorage, storageKey: 'sb-kzovvonqevjassrldhrs-auth-token' } });
   let user = null, device = null, currentProduct = null;
 
   const style = document.createElement('style');
