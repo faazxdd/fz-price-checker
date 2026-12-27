@@ -23,8 +23,8 @@ main{width:min(100%,650px);min-height:100vh;display:flex;flex-direction:column;p
 <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js"></script>
 <script>
 const readerElement=document.getElementById('reader'), startPanel=document.getElementById('startPanel'), statusEl=document.getElementById('status');
-let scanning=false, wakeLock=null, returnTimer=null, scanLocked=false, audioContext=null, quaggaReady=false, lastDetectedCode="", lastDetectedAt=0;
-function detectedHandler(result){const code=result&&result.codeResult&&result.codeResult.code;if(!code)return;const now=Date.now();if(code===lastDetectedCode&&now-lastDetectedAt<1800)return;lastDetectedCode=code;lastDetectedAt=now;handleCode(code);}
+let scanning=false, wakeLock=null, returnTimer=null, scanLocked=false, audioContext=null, quaggaReady=false, lastDetectedCode="", detectionReleaseTimer=null;
+function detectedHandler(result){const code=result&&result.codeResult&&result.codeResult.code;if(!code)return;if(code===lastDetectedCode){clearTimeout(detectionReleaseTimer);detectionReleaseTimer=setTimeout(()=>{lastDetectedCode="";},2500);return;}lastDetectedCode=code;clearTimeout(detectionReleaseTimer);detectionReleaseTimer=setTimeout(()=>{lastDetectedCode="";},2500);handleCode(code);}
 const $=id=>document.getElementById(id);
 function getProducts(){try{return JSON.parse(localStorage.getItem('fzpc_products')||'[]')}catch{return []}}
 function normalizeBarcode(value){return String(value??'').replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'')}
@@ -102,5 +102,5 @@ $('manualBtn').addEventListener('click',manualLookup);$('manualCode').addEventLi
 document.addEventListener('visibilitychange',async()=>{
   if(document.visibilityState==='visible'&&scanning&&navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
 });
-window.addEventListener('pagehide',()=>{if(quaggaReady){try{Quagga.offDetected(detectedHandler);Quagga.stop()}catch{}}if(wakeLock){try{wakeLock.release()}catch{}wakeLock=null}});
+window.addEventListener('pagehide',()=>{clearTimeout(detectionReleaseTimer);if(quaggaReady){try{Quagga.offDetected(detectedHandler);Quagga.stop()}catch{}}if(wakeLock){try{wakeLock.release()}catch{}wakeLock=null}});
 </script><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script><script src="shared.js"></script></body></html>
