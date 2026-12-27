@@ -44,6 +44,7 @@ function expiryStatus(date){const now=new Date(),today=Date.UTC(now.getFullYear(
 function expiryMarkup(item){const batches=(item.expiryBatches||[]).slice().sort((a,b)=>a.expiry.localeCompare(b.expiry));if(!batches.length)return 'No expiry batch recorded.';return batches.map(b=>{const s=expiryStatus(b.expiry);return '<div class="'+s+'">'+(s==='expired'?'EXPIRED':s==='soon'?'EXPIRING SOON':'VALID')+' · '+escapeHtml(b.expiry)+' · '+Number(b.quantity||0)+' pcs</div>'}).join('')}
 function showReady(){ $('expiryInfo').textContent='';$('resultLabel').textContent='PRODUCT DETAILS';$('product').textContent='Ready for next scan';$('price').textContent='';$('barcode').textContent='';$('message').textContent='Point the camera at a product barcode.';$('message').className='empty';statusEl.textContent='SCANNING — READY';}
 function handleCode(code){
+  if(window.fzSharedHandleCode){window.fzSharedHandleCode(code);return;}
   if(scanLocked||!code)return;
   const normalized=normalizeBarcode(code);if(!normalized)return;
   scanLocked=true;beep();
@@ -102,4 +103,4 @@ document.addEventListener('visibilitychange',async()=>{
   if(document.visibilityState==='visible'&&scanning&&navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
 });
 window.addEventListener('pagehide',()=>{if(quaggaReady){try{Quagga.offDetected(detectedHandler);Quagga.stop()}catch{}}if(wakeLock){try{wakeLock.release()}catch{}wakeLock=null}});
-</script></body></html>
+</script><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script><script src="shared.js"></script></body></html>
