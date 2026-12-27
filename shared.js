@@ -26,7 +26,7 @@
   const status = document.getElementById('status');
   function access(show){[camera,result,manual,history].forEach(x=>{if(x)x.classList.toggle('fz-hidden',!show)});gate.classList.toggle('fz-hidden',show)}
   function say(id,text){const el=document.getElementById(id);if(el)el.textContent=text}
-  function norm(v){return String(v||'').replace(/[^0-9]/g,'').replace(/^0+(?=\\d)/,'')}
+  function norm(v){return String(v||'').replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'')}
   async function init(){
     try{
       let s=await db.auth.getSession();let session=s.data.session;
