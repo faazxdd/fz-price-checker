@@ -113,7 +113,8 @@ function startCamera(){
   }
 }
 $('startBtn').addEventListener('click',startCamera);
-function focusBarcodeInput(){const field=$('manualCode');if(!field)return;try{field.focus({preventScroll:true})}catch{field.focus()}}\nfunction manualLookup(){const code=$('manualCode').value.trim();if(!code)return;scanLocked=false;clearTimeout(returnTimer);$('manualCode').value='';handleCode(code);setTimeout(focusBarcodeInput,150)}
+function focusBarcodeInput(){const field=$('manualCode');if(!field)return;try{field.focus({preventScroll:true})}catch{field.focus()}}
+function manualLookup(){const code=$('manualCode').value.trim();if(!code)return;scanLocked=false;clearTimeout(returnTimer);$('manualCode').value='';handleCode(code);setTimeout(focusBarcodeInput,150)}
 $('manualBtn').addEventListener('click',manualLookup);$('manualCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();manualLookup()}});renderHistory();setTimeout(focusBarcodeInput,500);
 document.addEventListener('visibilitychange',async()=>{
   if(document.visibilityState==='visible'&&scanning&&navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
