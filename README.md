@@ -1,30 +1,30 @@
 # FZ Price Checker
 
-A mobile-first barcode price checker for a shop counter.
+Mobile-first barcode price checker and shared batch expiry tracker for iPhone and Android.
 
-## Features
-- Continuous camera barcode scanning (EAN/UPC, Code 128/39, ITF and QR where supported by the browser scanner).
-- Looks up barcode, product name and sale price.
-- Displays each result for **5 seconds**, then automatically returns to scanning.
-- Manual barcode entry when the camera cannot read a label.
-- Keeps the latest 15 scans in local browser history.
-- Batch-wise expiry tracking with quantity per batch, expiry status, and an Admin overview for expired / expiring-soon stock.
-- Shows all recorded expiry batches when the product barcode is scanned.
-- Prevents assigning the same normalized barcode to multiple products; CSV import checks conflicts too.
-- Admin page to add, edit, delete, search and bulk import/export products as CSV.
-- AED price display; no product photos.
+## Shared features
+- Existing Quagga2 camera scanner retained, plus manual barcode entry.
+- Shared product catalogue and expiry batches through Supabase.
+- Staff phones are registered to an admin-created staff name using a single-use registration code (valid for 24 hours).
+- Staff can look up products and add expiry batches only.
+- Admin can manage staff, disable staff, revoke a registered phone, import products and view/export expiry reports.
+- Added-by staff name and server timestamp are recorded in the admin report, not shown in the staff entry form.
+- Expiry date is entered from the package; quantity is entered by staff.
+- Supports multiple expiry batches for the same product.
 
-## Run
-Open `index.html` through GitHub Pages or another HTTPS static host. On iPhone, open in Safari, tap **Start Camera**, and allow camera access. Keep the page open and screen awake while scanning.
+## One-time owner setup
+1. In Supabase Dashboard > Authentication > Users, create the owner's email/password account and confirm the email.
+2. Copy the owner's Auth user UUID.
+3. Run this SQL in Supabase SQL Editor:
+   `insert into public.user_roles(user_id, role) values ('OWNER-AUTH-USER-UUID', 'admin');`
+4. In Supabase Authentication settings, enable Anonymous Sign-ins (used to bind staff's phone to the one-time registration code).
+5. Open the Admin page and sign in with the owner email/password.
+6. Export the old local product catalogue as CSV from the previous Admin page and import it in the new Admin dashboard.
+7. Add staff names in Admin and share each generated one-time code with the matching staff member.
 
-## CSV format
-`barcode,name,price`
-
-Example:
-```csv
-barcode,name,price
-6291000000000,Mineral Water 500ml,2.50
-```
-
-## Current prototype limitation
-This first version stores product data in the browser's localStorage. It is available only in the same browser on the same device; it does not synchronize across customer phones. The Admin page is not password-protected. A shared shop-wide product database and properly secured admin login require a backend (for example Supabase) before production use.
+## Security
+- RLS is enabled on every application table.
+- Browser code contains only the Supabase publishable key.
+- Supabase service-role key is used only inside the Edge Function runtime.
+- Staff registration codes are stored as SHA-256 hashes and redeemed once on the server.
+- Admin-only product import uses invoker permissions and RLS.
