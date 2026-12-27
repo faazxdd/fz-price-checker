@@ -23,7 +23,7 @@ main{width:min(100%,650px);min-height:100vh;display:flex;flex-direction:column;p
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 const readerElement=document.getElementById('reader'), startPanel=document.getElementById('startPanel'), statusEl=document.getElementById('status');
-let scanner=null, scanning=false, wakeLock=null, returnTimer=null, scanLocked=false, audioContext=null;
+let scanner=null, scanning=false, wakeLock=null, returnTimer=null, scanLocked=false, audioContext=null, selectedCameraId=null;
 const $=id=>document.getElementById(id);
 function getProducts(){try{return JSON.parse(localStorage.getItem('fzpc_products')||'[]')}catch{return []}}
 function normalizeBarcode(value){return String(value??'').replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'')}
@@ -53,18 +53,27 @@ async function startCamera(){
     if(typeof Html5Qrcode==='undefined')throw new Error('Scanner engine failed to load. Check your internet connection, then reload this page.');
     if(window.AudioContext||window.webkitAudioContext){const AC=window.AudioContext||window.webkitAudioContext;audioContext=audioContext||new AC();await audioContext.resume();}
     statusEl.textContent='STARTING CAMERA…';
+    // Enumerate cameras after the user gesture and pin the rear-facing camera ID.
+    const cameras=await Html5Qrcode.getCameras();
+    if(!cameras||!cameras.length)throw new Error('No camera found. Check iPhone camera permission in Settings > Safari > Camera.');
+    const rear=cameras.find(c=>/back|rear|environment/i.test(c.label||''))||cameras[cameras.length-1];
+    selectedCameraId=rear.id;
     scanner=new Html5Qrcode('reader', {formatsToSupport:[
       Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,
       Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,
       Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,
-      Html5QrcodeSupportedFormats.ITF,Html5QrcodeSupportedFormats.CODABAR,
-      Html5QrcodeSupportedFormats.UPC_EAN_EXTENSION
+      Html5QrcodeSupportedFormats.ITF,Html5QrcodeSupportedFormats.CODABAR
     ], verbose:false});
     startPanel.style.display='none';
-    await scanner.start({facingMode:'environment'},{
-      fps:15,qrbox:false,aspectRatio:16/9,disableFlip:false,
-      videoConstraints:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}
+    await scanner.start(selectedCameraId,{
+      fps:20,qrbox:false,aspectRatio:16/9,disableFlip:true,
+      videoConstraints:{deviceId:{exact:selectedCameraId},width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'},{zoom:1}]}
     },decodedText=>handleCode(decodedText),()=>{});
+    // Re-apply fixed wide/normal zoom and continuous autofocus when supported by iOS.
+    const track=readerElement.querySelector('video')?.srcObject?.getVideoTracks?.()[0];
+    if(track?.applyConstraints){
+      try{await track.applyConstraints({advanced:[{focusMode:'continuous'},{zoom:1}]})}catch(e){console.debug('Fixed focus/zoom constraints not supported',e)}
+    }
     scanning=true;statusEl.textContent='SCANNING — READY';
     if(navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
   }catch(e){
