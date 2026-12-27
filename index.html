@@ -9,44 +9,75 @@
 main{width:min(100%,650px);min-height:100vh;display:flex;flex-direction:column;padding:24px 0 20px}.top{display:flex;align-items:center;justify-content:space-between}.brand{font-size:20px;font-weight:900;letter-spacing:1.5px}.brand span{color:var(--green)}.admin{color:#cbd5e1;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:9px 13px;font-size:13px}
 .status{margin:28px 0 14px;display:flex;align-items:center;gap:9px;color:var(--green);font-size:13px;font-weight:800;letter-spacing:1.7px}.dot{width:9px;height:9px;background:var(--green);border-radius:50%;box-shadow:0 0 14px #22c55e}
 .camera{position:relative;background:#000;border:1px solid var(--line);border-radius:22px;overflow:hidden;aspect-ratio:16/9;max-height:42vh;display:grid;place-items:center}
-video{width:100%;height:100%;object-fit:cover}.frame{position:absolute;width:92%;height:42%;border:2px solid #22c55e;border-radius:10px;box-shadow:0 0 0 999px #0005;pointer-events:none}.hint{position:absolute;bottom:14px;background:#071426c9;padding:8px 12px;border-radius:20px;font-size:12px;color:#e2e8f0}
+#reader{width:100%;height:100%;border:0!important}#reader video{width:100%!important;height:100%!important;object-fit:cover!important}#reader__scan_region{min-height:100%}#reader__dashboard_section{display:none!important}.frame{position:absolute;width:92%;height:42%;border:2px solid #22c55e;border-radius:10px;box-shadow:0 0 0 999px #0005;pointer-events:none}.hint{position:absolute;bottom:14px;background:#071426c9;padding:8px 12px;border-radius:20px;font-size:12px;color:#e2e8f0}
 .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#071426e8;padding:20px;text-align:center}.overlay p{color:var(--muted);line-height:1.5}.primary{border:0;background:var(--green);color:#052e16;font-weight:900;font-size:16px;padding:15px 24px;border-radius:14px;cursor:pointer}
 .result{margin-top:18px;background:linear-gradient(145deg,#132b45,#0d1e33);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center;min-height:172px;display:flex;flex-direction:column;justify-content:center}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--muted);font-weight:800}.product{font-size:clamp(22px,6vw,34px);font-weight:850;margin:10px 0;overflow-wrap:anywhere}.price{font-size:clamp(40px,11vw,58px);font-weight:950;color:var(--green);letter-spacing:-1.5px}.barcode{font-size:12px;color:var(--muted);margin-top:8px}.empty{color:var(--muted);font-size:15px;line-height:1.5}.bottom{margin-top:auto;padding-top:18px;text-align:center;color:#71859d;font-size:12px}.error{color:#fca5a5}
 </style></head>
 <body><main>
 <header class="top"><div class="brand">FZ <span>PRICE CHECKER</span></div><a class="admin" href="admin.html">Admin ↗</a></header>
 <div class="status"><i class="dot"></i><span id="status">READY TO SCAN</span></div>
-<section class="camera"><video id="video" muted playsinline></video><div class="frame"></div><div class="hint">Fit the full barcode inside the wide green frame</div><div class="overlay" id="startPanel"><div><h2>SCAN PRODUCT BARCODE</h2><p>Allow camera access to start continuous scanning.</p><button class="primary" id="startBtn">START CAMERA</button></div></div></section>
+<section class="camera"><div id="reader"></div><div class="frame"></div><div class="hint">Fit the full barcode inside the wide green frame</div><div class="overlay" id="startPanel"><div><h2>SCAN PRODUCT BARCODE</h2><p>Allow camera access to start continuous scanning.</p><button class="primary" id="startBtn">START CAMERA</button></div></div></section>
 <section class="result" aria-live="polite"><div class="eyebrow" id="resultLabel">PRODUCT DETAILS</div><div class="product" id="product">Ready for next scan</div><div class="price" id="price"></div><div class="barcode" id="barcode"></div><div class="empty" id="message">Point the camera at a product barcode.</div></section>
 <footer class="bottom">FZ Price Checker · AED · Keep this screen open while scanning</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
-<script>window.__fzZxingLoaded=!!window.ZXingBrowser;</script>
-<script>if(!window.__fzZxingLoaded){document.write('<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"><\\/script>')}</script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
-const video=document.getElementById('video'), startPanel=document.getElementById('startPanel'), statusEl=document.getElementById('status');
-let reader=null, controls=null, scanning=false, wakeLock=null, returnTimer=null, scanLocked=false, audioContext=null;
+const readerElement=document.getElementById('reader'), startPanel=document.getElementById('startPanel'), statusEl=document.getElementById('status');
+let scanner=null, scanning=false, wakeLock=null, returnTimer=null, scanLocked=false, audioContext=null;
 const $=id=>document.getElementById(id);
 function getProducts(){try{return JSON.parse(localStorage.getItem('fzpc_products')||'[]')}catch{return []}}
+function normalizeBarcode(value){return String(value??'').replace(/[^0-9]/g,'').replace(/^0+(?=\\d)/,'')}
+function productBarcodes(p){
+  let values=[];
+  if(Array.isArray(p.barcodes)) values.push(...p.barcodes);
+  if(typeof p.barcode==='string') values.push(...p.barcode.split(','));
+  else if(p.barcode!=null) values.push(p.barcode);
+  return values.map(normalizeBarcode).filter(Boolean);
+}
 function beep(){try{if(!audioContext)return;const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type='sine';osc.frequency.setValueAtTime(1450,audioContext.currentTime);osc.frequency.setValueAtTime(1050,audioContext.currentTime+0.075);gain.gain.setValueAtTime(0.0001,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(0.22,audioContext.currentTime+0.012);gain.gain.exponentialRampToValueAtTime(0.0001,audioContext.currentTime+0.16);osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+0.17)}catch(e){console.warn('Beep unavailable',e)}}
 function showReady(){ $('resultLabel').textContent='PRODUCT DETAILS';$('product').textContent='Ready for next scan';$('price').textContent='';$('barcode').textContent='';$('message').textContent='Point the camera at a product barcode.';$('message').className='empty';statusEl.textContent='SCANNING — READY';}
-function handleCode(code){if(scanLocked||!code)return;scanLocked=true;beep();const normalized=String(code).trim();const item=getProducts().find(p=>(Array.isArray(p.barcodes)?p.barcodes:String(p.barcode||'').split(',')).some(b=>String(b).trim()===normalized));$('barcode').textContent='BARCODE: '+normalized;$('message').textContent='';$('message').className='empty';
-if(item){$('resultLabel').textContent='PRODUCT FOUND';$('product').textContent=item.name;$('price').textContent='AED '+Number(item.price).toFixed(2);statusEl.textContent='PRODUCT FOUND';}
-else{$('resultLabel').textContent='BARCODE NOT FOUND';$('product').textContent='Product not found';$('price').textContent='';$('message').textContent='Add this barcode and product in Admin.';$('message').className='empty error';statusEl.textContent='NOT FOUND';}
-clearTimeout(returnTimer);returnTimer=setTimeout(()=>{showReady();scanLocked=false;},5000);}
-async function startCamera(){const btn=$('startBtn');btn.disabled=true;btn.textContent='STARTING CAMERA…';try{
-if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is not available. Open this page in Safari using HTTPS.');
-if(window.AudioContext||window.webkitAudioContext){const AC=window.AudioContext||window.webkitAudioContext;audioContext=new AC();await audioContext.resume();}
-if(!window.ZXingBrowser?.BrowserMultiFormatReader)throw new Error('Barcode engine did not load. Check internet and reload the page.');
-reader=new ZXingBrowser.BrowserMultiFormatReader();
-if(reader.setHints&&window.ZXing?.DecodeHintType){const hints=new Map();hints.set(window.ZXing.DecodeHintType.TRY_HARDER,true);reader.setHints(hints);}
-const constraints={audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}};
-startPanel.style.display='none';statusEl.textContent='STARTING SCANNER…';
-controls=await reader.decodeFromVideoDevice(undefined,video,(result,err)=>{if(result){const code=typeof result.getText==='function'?result.getText():String(result);handleCode(code)}});
-scanning=true;statusEl.textContent='SCANNING — READY';
-if(navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
-}catch(e){console.error(e);$('message').textContent=e.message||'Could not start barcode scanner.';$('message').className='empty error';startPanel.style.display='flex';statusEl.textContent='SCANNER ERROR';btn.disabled=false;btn.textContent='TRY AGAIN';}}
+function handleCode(code){
+  if(scanLocked||!code)return;
+  const normalized=normalizeBarcode(code);if(!normalized)return;
+  scanLocked=true;beep();
+  const item=getProducts().find(p=>productBarcodes(p).some(b=>b===normalized));
+  $('barcode').textContent='BARCODE: '+code;$('message').textContent='';$('message').className='empty';
+  if(item){$('resultLabel').textContent='PRODUCT FOUND';$('product').textContent=item.name;$('price').textContent='AED '+(Number(item.price)||0).toFixed(2);statusEl.textContent='PRODUCT FOUND';}
+  else{$('resultLabel').textContent='BARCODE NOT FOUND';$('product').textContent='Product not found';$('price').textContent='';$('message').textContent='Add this barcode and product in Admin.';$('message').className='empty error';statusEl.textContent='NOT FOUND';}
+  clearTimeout(returnTimer);returnTimer=setTimeout(()=>{showReady();scanLocked=false;},5000);
+}
+async function startCamera(){
+  const btn=$('startBtn');btn.disabled=true;btn.textContent='STARTING CAMERA…';
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access is unavailable. Open the site in Safari over HTTPS and allow camera access.');
+    if(typeof Html5Qrcode==='undefined')throw new Error('Scanner engine failed to load. Check your internet connection, then reload this page.');
+    if(window.AudioContext||window.webkitAudioContext){const AC=window.AudioContext||window.webkitAudioContext;audioContext=audioContext||new AC();await audioContext.resume();}
+    statusEl.textContent='STARTING CAMERA…';
+    scanner=new Html5Qrcode('reader', {formatsToSupport:[
+      Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,
+      Html5QrcodeSupportedFormats.ITF,Html5QrcodeSupportedFormats.CODABAR,
+      Html5QrcodeSupportedFormats.UPC_EAN_EXTENSION
+    ], verbose:false});
+    startPanel.style.display='none';
+    await scanner.start({facingMode:'environment'},{
+      fps:15,qrbox:false,aspectRatio:16/9,disableFlip:false,
+      videoConstraints:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}
+    },decodedText=>handleCode(decodedText),()=>{});
+    scanning=true;statusEl.textContent='SCANNING — READY';
+    if(navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
+  }catch(e){
+    console.error(e);
+    try{if(scanner&&scanner.isScanning){await scanner.stop()}}catch{}
+    scanner=null;scanning=false;
+    $('message').textContent=e.message||'Could not start barcode scanner.';$('message').className='empty error';
+    startPanel.style.display='flex';statusEl.textContent='SCANNER ERROR';btn.disabled=false;btn.textContent='TRY AGAIN';
+  }
+}
 $('startBtn').addEventListener('click',startCamera);
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&scanning&&navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}});
-window.addEventListener('pagehide',()=>{if(controls)controls.stop();if(reader&&reader.reset)reader.reset();if(video.srcObject)video.srcObject.getTracks().forEach(t=>t.stop());});
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState==='visible'&&scanning&&navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
+});
+window.addEventListener('pagehide',()=>{if(scanner&&scanner.isScanning){scanner.stop().catch(()=>{})}});
 </script></body></html>
