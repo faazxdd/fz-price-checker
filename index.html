@@ -49,12 +49,18 @@ function handleCode(code){
 async function startCamera(){
   const btn=$('startBtn');btn.disabled=true;btn.textContent='STARTING CAMERA…';
   try{
-    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera access is unavailable. Open this page in Safari over HTTPS and allow camera access.');
-    if(typeof Html5Qrcode==='undefined')throw new Error('Scanner engine failed to load. Check your internet connection and reload.');
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera is unavailable. Open this page in Safari and allow camera access.');
+    if(typeof Html5Qrcode==='undefined')throw new Error('Barcode engine did not load. Check internet and reload.');
     if(window.AudioContext||window.webkitAudioContext){const AC=window.AudioContext||window.webkitAudioContext;audioContext=audioContext||new AC();await audioContext.resume();}
-    statusEl.textContent='STARTING REAR CAMERA…';
-    // Ask iOS for its rear-facing camera directly. Avoid enumerating/selecting
-    // a logical camera ID, which can select an unintended lens on iPhone.
+    statusEl.textContent='OPENING REAR CAMERA…';
+    // Enumerate after permission so iOS exposes camera names. Prefer the
+    // standard 1x back camera; explicitly avoid Ultra Wide/Telephoto/Macro.
+    const devices=await Html5Qrcode.getCameras();
+    if(!devices?.length)throw new Error('No camera found. Allow Camera access for Safari in iPhone Settings.');
+    const rear=devices.filter(d=>/back|rear/i.test(d.label||''));
+    const standard=rear.find(d=>/back camera|rear camera/i.test(d.label||'')&&!/ultra|wide|tele|macro|dual|triple/i.test(d.label||''))
+      ||rear.find(d=>!/ultra|wide|tele|macro/i.test(d.label||''))
+      ||rear[0]||devices[devices.length-1];
     scanner=new Html5Qrcode('reader',{formatsToSupport:[
       Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,
       Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,
@@ -62,26 +68,20 @@ async function startCamera(){
       Html5QrcodeSupportedFormats.ITF,Html5QrcodeSupportedFormats.CODABAR
     ],verbose:false});
     startPanel.style.display='none';
-    await scanner.start({facingMode:{ideal:'environment'}},{
-      fps:12,qrbox:false,aspectRatio:4/3,disableFlip:true
-    },decodedText=>handleCode(decodedText),()=>{});
-    // Request continuous autofocus and 1x zoom only when the browser exposes
-    // these controls. Unsupported iOS constraints are safely ignored.
-    try{
-      await scanner.applyVideoConstraints({advanced:[
-        {focusMode:'continuous'},{zoom:1},{exposureMode:'continuous'}
-      ]});
-    }catch(e){console.debug('iPhone camera controls are browser-managed',e)}
+    // Pin the selected physical camera ID instead of iOS's auto-switching
+    // environment camera selector. Do not force zoom/focus constraints.
+    await scanner.start(standard.id,{fps:15,qrbox:false,disableFlip:true},
+      decodedText=>handleCode(decodedText),()=>{});
     const video=readerElement.querySelector('video');
     if(video){video.setAttribute('playsinline','true');video.setAttribute('webkit-playsinline','true');video.muted=true;await video.play().catch(()=>{});}
     scanning=true;statusEl.textContent='SCANNING — READY';
     if(navigator.wakeLock?.request){try{wakeLock=await navigator.wakeLock.request('screen')}catch{}}
     btn.disabled=false;btn.textContent='CAMERA RUNNING';
   }catch(e){
-    console.error(e);
-    try{if(scanner&&scanner.isScanning){await scanner.stop()}}catch{}
+    console.error('FZ scanner start error:',e);
+    try{if(scanner&&scanner.isScanning)await scanner.stop()}catch{}
     scanner=null;scanning=false;
-    $('message').textContent=e.message||'Could not start barcode scanner.';$('message').className='empty error';
+    $('message').textContent=e.message||'Camera could not start. Reload and try again.';$('message').className='empty error';
     startPanel.style.display='flex';statusEl.textContent='SCANNER ERROR';btn.disabled=false;btn.textContent='TRY AGAIN';
   }
 }
