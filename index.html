@@ -26,7 +26,7 @@ const readerElement=document.getElementById('reader'), startPanel=document.getEl
 let scanner=null, scanning=false, wakeLock=null, returnTimer=null, scanLocked=false, audioContext=null;
 const $=id=>document.getElementById(id);
 function getProducts(){try{return JSON.parse(localStorage.getItem('fzpc_products')||'[]')}catch{return []}}
-function normalizeBarcode(value){return String(value??'').replace(/[^0-9]/g,'').replace(/^0+(?=\\d)/,'')}
+function normalizeBarcode(value){return String(value??'').replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'')}
 function productBarcodes(p){
   let values=[];
   if(Array.isArray(p.barcodes)) values.push(...p.barcodes);
