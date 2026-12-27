@@ -8,6 +8,8 @@ A mobile-first barcode price checker for a shop counter.
 - Displays each result for **5 seconds**, then automatically returns to scanning.
 - Manual barcode entry when the camera cannot read a label.
 - Keeps the latest 15 scans in local browser history.
+- Batch-wise expiry tracking with quantity per batch, expiry status, and an Admin overview for expired / expiring-soon stock.
+- Shows all recorded expiry batches when the product barcode is scanned.
 - Prevents assigning the same normalized barcode to multiple products; CSV import checks conflicts too.
 - Admin page to add, edit, delete, search and bulk import/export products as CSV.
 - AED price display; no product photos.
