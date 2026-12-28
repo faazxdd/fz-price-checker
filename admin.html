@@ -2,7 +2,40 @@
 <link rel="icon" type="image/svg+xml" href="app-icon.svg">
 <link rel="apple-touch-icon" href="app-icon.svg">
 <link rel="manifest" href="manifest.webmanifest"><title>FZ Price Checker · Admin</title><style>
+
+/* Premium typography and clean monochrome interface */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-synthesis:none}
+body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;letter-spacing:-.012em}
+body{background:#fff!important;color:#111!important}
+h1,h2,h3,h4,strong,b,.brand,.product,.price,label,button{letter-spacing:-.025em}
+h1{font-weight:800;letter-spacing:-.04em}
+h2,h3{font-weight:750;letter-spacing:-.03em}
+p,.muted,.empty,.barcode,.history-item,.item small{line-height:1.65}
+input,select,textarea{font-weight:500;line-height:1.5}
+button,a{ -webkit-tap-highlight-color:transparent }
+button{font-weight:650;transition:background-color .18s ease,border-color .18s ease,transform .18s ease}
+button:active{transform:scale(.985)}
+
 :root{color-scheme:dark;--bg:#071426;--panel:#10233b;--green:#22c55e;--muted:#9fb0c4;--line:#29415d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:22px 16px}main{max-width:900px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:20px;font-weight:900}.brand span{color:var(--green)}a{color:#cbd5e1;text-decoration:none}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}h1{font-size:23px}h2{font-size:17px;margin-top:0}.muted{color:var(--muted);font-size:13px;line-height:1.5}label{display:block;font-size:13px;color:#cbd5e1;margin:12px 0 6px}input{width:100%;background:#071426;border:1px solid var(--line);border-radius:10px;padding:12px;color:white;font-size:16px}button{border:0;border-radius:10px;padding:12px 15px;background:var(--green);color:#052e16;font-weight:900;cursor:pointer;margin-top:12px}.secondary{background:#203954;color:#e2e8f0}.danger{background:#7f1d1d;color:#fee2e2}.hidden{display:none!important}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row input{flex:1;min-width:180px}.notice{background:#3b2b12;color:#fde68a;padding:12px;border-radius:10px;font-size:13px;line-height:1.5}.item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.item small{display:block;color:var(--muted);margin-top:4px}.item button{margin:0;padding:8px 10px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:#203954;color:#e2e8f0}.tabs button.active{background:var(--green);color:#052e16}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#071426;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:24px;margin-top:5px}.stat small{color:var(--muted)}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted)}.code{font-size:24px;letter-spacing:3px;color:#86efac;font-weight:900;word-break:break-all}
+
+
+:root{color-scheme:light;--bg:#fff;--panel:#fff;--green:#111827;--muted:#667085;--line:#e5e7eb}
+body{background:#fff!important;color:#111827!important}
+a{color:#111827}
+.panel,.stat{background:#fff;border-color:#e5e7eb;color:#111827}
+h1,h2,.brand,.brand span,label,th,td,.muted,.item small,.stat small{color:#111827}
+input{background:#fff;color:#111827;border-color:#d1d5db}
+input::placeholder{color:#98a2b3}
+button{background:#111827;color:#fff}
+.secondary,.tabs button{background:#f3f4f6;color:#111827;border:1px solid #e5e7eb}
+.tabs button.active{background:#111827;color:#fff;border-color:#111827}
+.danger{background:#111827;color:#fff}
+.notice{background:#f3f4f6;color:#111827;border:1px solid #e5e7eb}
+.stat b,.code{color:#111827}
+.item{border-color:#e5e7eb}
+td,th{border-color:#e5e7eb}
+
 </style></head><body><main><header class="top"><div class="brand">FZ <span>PRICE CHECKER · ADMIN</span></div><a href="index.html">← Scanner</a></header><h1>Admin dashboard</h1>
 <section class="panel" id="login"><h2>Admin login</h2><p class="muted">Sign in using the owner account. Staff accounts cannot access this dashboard.</p><label>Email</label><input id="email" type="email" autocomplete="username"><label>Password</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn">SIGN IN</button><p id="loginMsg" class="muted"></p></section>
 <div id="app" class="hidden"><div class="tabs"><button class="active" data-tab="staff">STAFF</button><button data-tab="products">PRODUCT IMPORT</button><button data-tab="reports">EXPIRY REPORT</button></div>
