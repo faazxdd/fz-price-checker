@@ -7,6 +7,21 @@
 <link rel="apple-touch-icon" href="app-icon.svg">
 <link rel="manifest" href="manifest.webmanifest"><title>FZ Price Checker</title>
 <style>
+
+/* Premium typography and clean monochrome interface */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-synthesis:none}
+body,button,input,select,textarea{font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;letter-spacing:-.012em}
+body{background:#fff!important;color:#111!important}
+h1,h2,h3,h4,strong,b,.brand,.product,.price,label,button{letter-spacing:-.025em}
+h1{font-weight:800;letter-spacing:-.04em}
+h2,h3{font-weight:750;letter-spacing:-.03em}
+p,.muted,.empty,.barcode,.history-item,.item small{line-height:1.65}
+input,select,textarea{font-weight:500;line-height:1.5}
+button,a{ -webkit-tap-highlight-color:transparent }
+button{font-weight:650;transition:background-color .18s ease,border-color .18s ease,transform .18s ease}
+button:active{transform:scale(.985)}
+
 :root{color-scheme:light;--bg:#f1f5f9;--surface:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--blue-dark:#1d4ed8}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
 main{width:min(100%,760px);min-height:100vh;margin:0 auto;display:flex;flex-direction:column;padding:22px 0 24px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
@@ -28,6 +43,26 @@ main{width:min(100%,760px);min-height:100vh;margin:0 auto;display:flex;flex-dire
 .expiry-info{margin-top:9px;font-size:12px;line-height:1.6}.expiry-info .expired{color:#dc2626}.expiry-info .soon{color:#b45309}.expiry-info .fresh{color:#15803d}.fz-hidden{display:none!important}
 @media(min-width:900px){main{width:min(100%,900px);padding-top:30px}.camera{aspect-ratio:16/8;max-height:460px}.result{padding:18px 20px}}
 @media(max-width:480px){body{padding-left:12px;padding-right:12px}main{padding-top:16px}.brand{font-size:18px}.camera{aspect-ratio:4/3;min-height:230px;max-height:46vh}.frame{width:84%;height:34%}.manual button{padding:0 16px}.result{padding:14px}}
+
+
+:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#111827;--muted:#667085;--line:#e5e7eb;--blue:#111827;--blue-dark:#111827}
+body{background:#fff;color:#111827}
+.brand,.admin,.status,.eyebrow,.product,.price,.barcode,.history h3,.history-item,.history-item span:last-child,.empty,.bottom{color:#111827}
+.admin{background:#fff;border-color:#e5e7eb}
+.camera{background:#fff;border-color:#e5e7eb}
+#reader video{background:#fff!important}
+.frame:before{background:linear-gradient(#111827,#111827) top left/42px 4px no-repeat,linear-gradient(#111827,#111827) top left/4px 34px no-repeat,linear-gradient(#111827,#111827) top right/42px 4px no-repeat,linear-gradient(#111827,#111827) top right/4px 34px no-repeat,linear-gradient(#111827,#111827) bottom left/42px 4px no-repeat,linear-gradient(#111827,#111827) bottom left/4px 34px no-repeat,linear-gradient(#111827,#111827) bottom right/42px 4px no-repeat,linear-gradient(#111827,#111827) bottom right/4px 34px no-repeat}
+.frame:after{background:#111827}
+.hint{background:#111827;color:#fff}
+.overlay{background:#ffffffed}
+.overlay h2,.overlay p{color:#111827}
+.primary,.manual button{background:#111827;color:#fff}
+.result,.history{background:#fff;border-color:#e5e7eb}
+.manual input{background:#fff;color:#111827;border-color:#d1d5db}
+.manual input:focus{border-color:#111827;box-shadow:0 0 0 3px #11182712}
+.history-item{border-color:#e5e7eb}
+.dot{background:#111827}
+
 </style></head>
 <body><main>
 <header class="top"><div class="brand"><svg class="brand-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M3 4v20M6 4v20M10 4v20M13 4v20M18 4v20M21 4v20M25 4v20" stroke="currentColor" stroke-width="2.2"/></svg><span>Price Checker</span></div><a class="admin" href="admin.html">→ Admin</a></header>
